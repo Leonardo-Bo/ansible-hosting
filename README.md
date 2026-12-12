@@ -12,12 +12,18 @@ ansible-galaxy collection install -r requirements.yml
 
 Sensitive variables (SMTP credentials, etc.) are encrypted with Ansible Vault, one file per host under `playbooks/host_vars/<host>/vault.yml`. Note: `host_vars`/`group_vars` must live next to the playbook or next to the inventory file, never at the project root.
 
-Set a vault password file once, so you don't have to type it on every run:
+Set a vault password file once, so you don't have to type it on every run. It goes under
+`.secrets/`, which is git-ignored, so it stays inside the repository without ever being
+committed. `ansible.cfg` already points at it:
 
 ```bash
-echo "your_vault_password" > ~/.ansible_vault_pass
-chmod 600 ~/.ansible_vault_pass
+install -m 700 -d .secrets
+printf '%s' 'your_vault_password' > .secrets/vault_pass
+chmod 600 .secrets/vault_pass
 ```
+
+Without that file every command fails with "The vault password file was not found": it is
+the first thing to do on a new copy of the repository.
 
 `ansible.cfg` already points to it via `vault_password_file`.
 
