@@ -13,3 +13,13 @@
     file_server
 {% endif %}
 }
+
+{% if caddy_www_redirect %}
+{# Only when the www record exists: Caddy asks Let's Encrypt for a certificate for every
+   hostname in the file, and a name that does not resolve fails the challenge over and
+   over. Checked on 13 December 2026: neither report.mangsrl.com nor
+   zepyros.bio-groups.com has a www record. #}
+www.{{ caddy_domain }} {
+    redir https://{{ caddy_domain }}{uri} permanent
+}
+{% endif %}
