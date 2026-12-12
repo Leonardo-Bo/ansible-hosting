@@ -1,0 +1,21 @@
+# This host's secrets. The REAL file is called vault.yml, sits next to this one, and is
+# encrypted with ansible-vault (like mang's):
+#
+#     ansible-vault create playbooks/host_vars/vps-8-24/vault.yml
+#
+# This file is only the list of the keys that are needed, with no values. It is not
+# encrypted and holds nothing secret.
+
+# The password of zepyros's PostgreSQL user. Make it long: nobody types it, only Django
+# reads it from the configuration file.
+vault_zepyros_db_password: ""
+
+# The mailbox the "your job is done" notices are sent from, and its password.
+# Today they are in /etc/config_zepyros.json on the server, keys EMAIL_SYSTEM and EMAIL_PASS.
+vault_zepyros_sender: ""
+vault_zepyros_smtp_password: ""
+
+# Who Django writes to when something breaks in production (ADMINS).
+# Today they are USER_ADMIN and EMAIL_ADMIN in the same file.
+vault_zepyros_admin_name: ""
+vault_zepyros_admin_email: ""

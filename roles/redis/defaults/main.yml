@@ -1,0 +1,10 @@
+---
+# Redis as Celery's broker: local only, no port exposed.
+redis_bind: 127.0.0.1
+redis_port: 6379
+# One database per application on the machine (zepyros 0, cirnet 1, ...), so that the queues
+# never mix.
+redis_databases: 16
+# A broker is not a cache: when memory runs out it must fail, not silently drop the messages
+# of the queued jobs.
+redis_maxmemory_policy: noeviction

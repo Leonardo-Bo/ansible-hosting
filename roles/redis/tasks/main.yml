@@ -1,0 +1,49 @@
+---
+- name: Install Redis
+  ansible.builtin.apt:
+    name: redis-server
+    state: present
+    update_cache: true
+
+# The tasks below work on files the package brings with it. In check mode the package is not
+# really installed, so those files are not there: skipping keeps the dry run usable instead
+# of failing every time.
+- name: Ensure the drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/redis/redis.conf.d
+    state: directory
+    owner: redis
+    group: redis
+    mode: "0750"
+  when: not ansible_check_mode
+
+- name: Configure Redis
+  ansible.builtin.copy:
+    dest: /etc/redis/redis.conf.d/ansible.conf
+    content: |
+      # Written by Ansible (role redis). Do not edit by hand.
+      bind {{ redis_bind }}
+      port {{ redis_port }}
+      databases {{ redis_databases }}
+      # A queue broker is not a cache: losing a message means losing a job.
+      maxmemory-policy {{ redis_maxmemory_policy }}
+    owner: redis
+    group: redis
+    mode: "0640"
+  when: not ansible_check_mode
+  notify: restart redis
+
+- name: Make sure Redis reads the drop-in directory
+  ansible.builtin.lineinfile:
+    path: /etc/redis/redis.conf
+    line: "include /etc/redis/redis.conf.d/ansible.conf"
+    insertafter: EOF
+  when: not ansible_check_mode
+  notify: restart redis
+
+- name: Enable and start Redis
+  ansible.builtin.systemd:
+    name: redis-server
+    enabled: true
+    state: started
+  when: not ansible_check_mode

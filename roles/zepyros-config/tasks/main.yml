@@ -1,0 +1,77 @@
+---
+# zepyros's configuration (/etc/config_zepyros.json, read by backend/settings_prod.py) and
+# the folders the application writes. Readable by root and the app's user only.
+- name: Media folder (uploaded structures and results)
+  ansible.builtin.file:
+    path: "{{ zepyros_media_dir }}"
+    state: directory
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0755"
+
+- name: Log folder
+  ansible.builtin.file:
+    path: "{{ zepyros_app_dir }}/backend/logs"
+    state: directory
+    owner: "{{ deploy_user }}"
+    group: "{{ deploy_user }}"
+    mode: "0755"
+
+- name: Configuration file
+  ansible.builtin.template:
+    src: zepyros_config.json.j2
+    dest: /etc/config_zepyros.json
+    owner: root
+    group: "{{ deploy_user }}"
+    mode: "0640"
+  no_log: true
+  notify: restart zepyros services
+
+# Cleaning up the jobs after thirty days: the site promises it to the user, so it is not a
+# detail. A systemd timer and not cron, because this machine has no cron, and because this
+# way the outcome lands in the journal with everything else.
+- name: Cleanup unit
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/zepyros-cleanup.service
+    content: |
+      [Unit]
+      Description=zepyros: remove the files of the expired jobs
+      After=network.target postgresql.service
+
+      [Service]
+      Type=oneshot
+      User={{ deploy_user }}
+      WorkingDirectory={{ zepyros_app_dir }}/backend
+      Environment=DJANGO_SETTINGS_MODULE=backend.settings_prod
+      Environment=HOME={{ zepyros_home }}
+      Environment=ZEPYROS_LOG=cleanup.log
+      ExecStart={{ zepyros_venv }}/bin/python manage.py cleanup_jobs
+    mode: "0644"
+  notify: reload systemd
+
+- name: Cleanup timer, once a day
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/zepyros-cleanup.timer
+    content: |
+      [Unit]
+      Description=zepyros: daily cleanup of the expired jobs
+
+      [Timer]
+      OnCalendar=*-*-* 04:17:00
+      # if the machine was off at the scheduled time, run as soon as it is back
+      Persistent=true
+
+      [Install]
+      WantedBy=timers.target
+    mode: "0644"
+  notify: reload systemd
+
+# In check mode the two units were not really written, so systemd does not know them yet:
+# skipping keeps the dry run usable.
+- name: Enable the cleanup timer
+  ansible.builtin.systemd:
+    name: zepyros-cleanup.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not ansible_check_mode

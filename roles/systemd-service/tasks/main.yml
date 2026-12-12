@@ -14,15 +14,19 @@
     mode: "0644"
   notify: reload systemd
 
+# In check mode the unit files are not really written, so systemd does not know them and
+# these two steps failed every dry run. Skipping them makes it usable; a real run is
+# unaffected.
 - name: Enable and start socket
   ansible.builtin.systemd:
     name: "{{ service_name }}.socket"
     enabled: true
     state: started
-  when: use_socket
+  when: use_socket and not ansible_check_mode
 
 - name: Enable and start service
   ansible.builtin.systemd:
     name: "{{ service_name }}.service"
     enabled: true
     state: started
+  when: not ansible_check_mode

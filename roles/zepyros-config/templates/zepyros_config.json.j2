@@ -1,0 +1,26 @@
+{
+    "SECRET_KEY": "{{ zepyros_secret_key }}",
+    "ALLOWED_HOSTS": ["{{ zepyros_domain }}"],
+    "WEBSITE_URL": "https://{{ zepyros_domain }}",
+
+    "DB_NAME": "{{ zepyros_db_name }}",
+    "DB_USER": "{{ zepyros_db_user }}",
+    "DB_PASS": "{{ vault_zepyros_db_password }}",
+    "DB_HOST": "localhost",
+    "DB_PORT": "5432",
+
+    "CELERY_BROKER": "redis://localhost:6379/{{ zepyros_redis_db }}",
+
+    "KEEP_DAYS": {{ zepyros_keep_days }},
+    "MAX_UPLOAD_BYTES": {{ zepyros_max_upload_bytes }},
+    "ZEPYROS_THREADS": {{ zepyros_threads }},
+
+    "EMAIL_HOST": "{{ zepyros_smtp_host }}",
+    "EMAIL_PORT": {{ zepyros_smtp_port }},
+    "EMAIL_USE_TLS": {{ zepyros_smtp_tls | lower }},
+    "EMAIL_SYSTEM": "{{ zepyros_sender }}",
+    "EMAIL_PASS": "{{ vault_zepyros_smtp_password }}",
+
+    "USER_ADMIN": "{{ zepyros_admin_name }}",
+    "EMAIL_ADMIN": "{{ zepyros_admin_email }}"
+}

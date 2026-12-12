@@ -1,0 +1,63 @@
+---
+# The group's webtools server: what every application running on it needs. The applications
+# have their own playbook (zepyros.yml, and cirnet.yml later on).
+#
+#     ansible-playbook playbooks/vps-8-24.yml
+#     ansible-playbook playbooks/vps-8-24.yml --tags redis     # one part only
+#
+# The machine as it was when Ansible took it over (13 December 2026):
+# - Debian 13, PostgreSQL 17.12, g++ 14.2, system Python 3.13.5, no cmake, no Redis, no cron
+# - ufw already on, with SSH and "Nginx Full" (80/443) allowed
+# - nginx serves four sites: zepyros, apizepyros, downloads.bio-groups.com and the default
+# - zepyros runs under /home/debian, cloned by hand, with RabbitMQ as Celery's broker
+- name: Setup the webtools server
+  hosts: vps-8-24
+  become: true
+  vars:
+    # The version zepyros is developed and tested with. The `python` role builds it under
+    # /opt/python/<version>; the system's Python is not touched.
+    python_versions:
+      - "3.14.7"
+
+  roles:
+    - role: bootstrap
+      tags: [bootstrap]
+
+    - role: python
+      tags: [python]
+
+    - role: postgresql
+      tags: [postgresql]
+
+    # The queue broker. Today the machine has RabbitMQ (amqp://localhost), which the new code
+    # no longer uses: turn it off by hand after the switch, once it is clearly unused.
+    - role: redis
+      tags: [redis]
+
+  tasks:
+    # dms2 and zepyros2 are two C++ libraries with nanobind: pip compiles them on the machine.
+    - name: Install the toolchain for the C++ libraries (dms2, zepyros2)
+      ansible.builtin.apt:
+        name:
+          - cmake
+          - build-essential
+          - ninja-build
+        state: present
+      tags: [build-tools]
+
+    # One service user per application: one cannot read the other's files, and each restarts
+    # on its own.
+    #
+    # `apply`: without it the included role's tasks do not inherit the tag, and
+    # `--tags deploy-user` would silently skip them.
+    - name: Create the service users
+      ansible.builtin.include_role:
+        name: deploy-user
+        apply:
+          tags: [deploy-user]
+      vars:
+        deploy_user: "{{ item }}"
+      loop:
+        - zepyros
+        - cirnet
+      tags: [deploy-user]
