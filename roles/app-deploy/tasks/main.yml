@@ -25,6 +25,8 @@
     mode: "0600"
   no_log: true
   when: app_github_token | length > 0
+  # Its own tag: --tags github-token writes only this, to try the token out without a deploy.
+  tags: [github-token]
 
 - name: Mark app directory as safe for git
   community.general.git_config:
