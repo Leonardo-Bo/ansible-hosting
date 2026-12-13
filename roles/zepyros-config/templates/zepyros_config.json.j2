@@ -14,6 +14,7 @@
     "MEDIA_ROOT": "{{ zepyros_media_dir }}",
 
     "KEEP_DAYS": {{ zepyros_keep_days }},
+    "CLEANUP_FROM": "{{ zepyros_cleanup_from | default('') }}",
     "MAX_UPLOAD_BYTES": {{ zepyros_max_upload_bytes }},
     "ZEPYROS_THREADS": {{ zepyros_threads }},
 

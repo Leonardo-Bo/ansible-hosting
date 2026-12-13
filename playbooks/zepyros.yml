@@ -31,6 +31,10 @@
 
     # How many days the results are kept: it is what the site promises the user.
     zepyros_keep_days: 30
+    # Before this date the cleanup removes nothing. The thirty days are a promise made from
+    # now on, and the jobs already on the server were sent when nobody said they would go
+    # away. Empty: the cleanup applies at once.
+    zepyros_cleanup_from: "2027-01-31"
     zepyros_max_upload_bytes: 10000000
     # Threads for the calculation: the machine has few cores and the worker runs one job at
     # a time.
