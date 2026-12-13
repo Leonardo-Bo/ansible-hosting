@@ -1,5 +1,5 @@
 ---
-# zepyros (github.com/Leonardo-Bo/zepyros) on the webtools server. The machine itself is
+# zepyros (github.com/Leonardo-Bo/zernike1) on the webtools server. The machine itself is
 # prepared by playbooks/vps-8-24.yml; this playbook is only the application.
 #
 #     ansible-playbook playbooks/zepyros.yml --ask-vault-pass
@@ -60,7 +60,8 @@
     - role: app-deploy
       tags: [app-deploy]
       vars:
-        app_repo_url: "git@github.com:Leonardo-Bo/zepyros.git"
+        # The repository is still called zernike1: the tool was renamed, the repo was not.
+        app_repo_url: "git@github.com:Leonardo-Bo/zernike1.git"
         app_dest: "{{ zepyros_app_dir }}"
         app_branch: master
         app_owner: "{{ deploy_user }}"
