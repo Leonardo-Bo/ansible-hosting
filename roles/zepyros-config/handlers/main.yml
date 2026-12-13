@@ -1,12 +1,20 @@
 ---
-# In check mode nothing was really written, and the services may not exist yet: restarting
-# them would make no sense and would fail the dry run.
+# In check mode nothing was really written, so there is nothing to restart. And at the first
+# installation the services do not exist yet, because they are created later by the playbook:
+# hence the look before the restart, which otherwise fails the whole run for no reason.
+- name: Look for the zepyros services
+  ansible.builtin.service_facts:
+  listen: restart zepyros services
+
 - name: restart zepyros services
   ansible.builtin.systemd:
     name: "{{ item }}"
     state: restarted
   loop: "{{ zepyros_services }}"
-  when: not ansible_check_mode
+  when:
+    - not ansible_check_mode
+    - (item ~ '.service') in ansible_facts.services
+  listen: restart zepyros services
 
 - name: reload systemd
   ansible.builtin.systemd:
