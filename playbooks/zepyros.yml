@@ -13,7 +13,9 @@
     zepyros_home: "/srv/{{ deploy_user }}"
     zepyros_app_dir: "{{ zepyros_home }}/app"
     zepyros_venv: "{{ zepyros_home }}/venv"
-    zepyros_media_dir: "{{ zepyros_app_dir }}/backend/media"
+    # Fuori dalla copia di lavoro di git: sono gigabyte di dati degli utenti, e dentro il
+    # codice ogni clone e ogni aggiornamento se li troverebbe tra i piedi.
+    zepyros_media_dir: "{{ zepyros_home }}/media"
     zepyros_port: 8000
     zepyros_domain: zepyros.bio-groups.com
     zepyros_db_name: zepyros

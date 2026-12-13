@@ -9,14 +9,6 @@
     group: "{{ deploy_user }}"
     mode: "0755"
 
-- name: Log folder
-  ansible.builtin.file:
-    path: "{{ zepyros_app_dir }}/backend/logs"
-    state: directory
-    owner: "{{ deploy_user }}"
-    group: "{{ deploy_user }}"
-    mode: "0755"
-
 - name: Configuration file
   ansible.builtin.template:
     src: zepyros_config.json.j2
