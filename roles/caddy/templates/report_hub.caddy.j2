@@ -3,6 +3,9 @@
 # No `log` directive: the URLs carry viewer tokens and presentation links.
 
 {{ caddy_domain }} {
+	# Compressed for the browsers that accept it: the SPA, the API's JSON.
+	encode zstd gzip
+
 	# The app's Content-Security-Policy, as report_hub's apps/organizations/hosts.py (D-38).
 	header Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; frame-src https://{{ report_hub_content_domain }}; img-src 'self' data:; style-src 'self' 'unsafe-inline'"
 
@@ -30,6 +33,10 @@
 
 # Content: report files only, through Django's access check, then X-Accel-Redirect (D-37).
 {{ report_hub_content_domain }} {
+	# Compressed for the browsers that accept it: report pages are large HTML (an 8.5 MB page
+	# travels as about 4). Images already compressed (PNG, JPEG) are passed as they are.
+	encode zstd gzip
+
 	reverse_proxy 127.0.0.1:{{ report_hub_port }} {
 		@accel header X-Accel-Redirect *
 		handle_response @accel {

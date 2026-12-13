@@ -34,6 +34,13 @@
     - role: redis
       tags: [redis]
 
+    # Node builds zepyros's frontend. Version 24, the one the frontend is developed with:
+    # Vite 8 and its Rolldown bundler.
+    - role: nodejs
+      tags: [nodejs]
+      vars:
+        node_major_version: 24
+
     # The web server for every site on this machine. It replaces nginx, which cannot run at
     # the same time: both want ports 80 and 443.
     - role: caddy
