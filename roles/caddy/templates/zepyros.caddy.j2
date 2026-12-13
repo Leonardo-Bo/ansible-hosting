@@ -36,10 +36,13 @@ apizepyros.bio-groups.com {
 		-Server
 	}
 
-	# The upload limit, the same as Django's (ZEPYROS_MAX_UPLOAD_BYTES) and the browser's: it
-	# stops an enormous file before it reaches gunicorn.
+	# A little above Django's limit (ZEPYROS_MAX_UPLOAD_BYTES, 10 MB), on purpose: set to the
+	# same figure, Caddy cut every oversized upload first and answered 413 with no body, so
+	# the person only ever saw a generic failure. With this margin Django answers instead,
+	# and says how big the file is and what the limit is. Past 12 MB Caddy still stops it,
+	# and the frontend has a message for that too.
 	request_body {
-		max_size 10MB
+		max_size 12MB
 	}
 
 	# Django handles the API and the admin, and nothing else: in production it serves no
