@@ -27,6 +27,50 @@ To view or edit an encrypted file:
 ansible-vault edit playbooks/host_vars/<host>/vault.yml
 ```
 
+## GitHub access from the servers
+
+The servers install code of ours that is not on PyPI (`dms2`, `zepyros2`) and clone private
+repositories. Rather than a deploy key per repository (one key per repository *and* per machine:
+it multiplies with every app) there is **one token for everything**: fine-grained, no expiry,
+all repositories, read-only. It lives in the vault of the host and the playbook writes it into
+the machine's git configuration, so a new server needs nothing done by hand.
+
+### Creating it (once, ever)
+
+1. https://github.com/settings/personal-access-tokens → **Generate new token**
+2. Resource owner: `Leonardo-Bo` — Expiration: **No expiration** — Repository access:
+   **All repositories**
+3. Permissions → Repository permissions → **Contents: Read-only**. Nothing else.
+4. Copy the token (`github_pat_...`): GitHub shows it once.
+5. Put it in the vault of the host, as `vault_github_token`:
+
+```bash
+ansible-vault edit playbooks/host_vars/<host>/vault.yml
+```
+
+Repositories of an organization (`mang-srl`) are a separate matter: the organization can impose
+a maximum lifetime, 366 days by default, so a token that covers them is not "no expiry".
+
+### What the playbook does with it
+
+It writes, for the deploy user, a git configuration that rewrites every GitHub URL to one
+carrying the token:
+
+```
+url."https://x-access-token:TOKEN@github.com/".insteadOf "https://github.com/"
+```
+
+From there on `git clone`, `pip install git+https://github.com/...` and anything else work on
+every repository of ours, present and future, with no per-repository configuration. In the
+`pyproject.toml` of the apps the URLs are plain `https`, with no credentials in them.
+
+### Replacing it
+
+Generate a new one as above, put it in the vault, run the playbook again. The old one is revoked
+from https://github.com/settings/personal-access-tokens. GitHub revokes a token by itself if it
+goes unused for a year (deploys keep it alive) or if it is ever pushed to a public repository:
+that is why it stays in the vault and never in the code.
+
 ## Structure
 
 - `roles/bootstrap` — base packages, ufw, unattended-upgrades
