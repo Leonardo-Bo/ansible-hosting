@@ -34,6 +34,15 @@
     - role: redis
       tags: [redis]
 
+    # The web server for every site on this machine. It replaces nginx, which cannot run at
+    # the same time: both want ports 80 and 443.
+    - role: caddy
+      tags: [caddy]
+      vars:
+        caddy_domain: downloads.bio-groups.com
+        caddy_root: /var/www/downloads
+        caddy_template: downloads.caddy.j2
+
   tasks:
     # dms2 and zepyros2 are two C++ libraries with nanobind: pip compiles them on the machine.
     - name: Install the toolchain for the C++ libraries (dms2, zepyros2)

@@ -1,0 +1,64 @@
+# zepyros: one origin for everything. Caddy serves the built frontend and passes /api, /admin,
+# /static and /media to gunicorn; the old apizepyros.bio-groups.com only redirects, so the
+# links already sent out by email keep working.
+{% if zepyros_manutenzione | default(false) %}
+# While the site is being replaced: 503, so search engines treat it as temporary and do not
+# put this page in their index in place of the site.
+{{ caddy_domain }} {
+	root * /var/www/zepyros-manutenzione
+	handle {
+		error 503
+	}
+	handle_errors {
+		rewrite * /index.html
+		file_server
+	}
+}
+
+apizepyros.bio-groups.com {
+	respond 503
+}
+{% else %}
+{{ caddy_domain }} {
+	encode zstd gzip
+
+	# The same policy as in development (frontend/vite.config.ts, constant CSP), so what works
+	# there works here. 'unsafe-inline' for styles because the templates use style="..." and
+	# 3Dmol writes styles onto elements; no 'unsafe-eval': 3Dmol has an eval, but it only runs
+	# when the callback arrives as a string (that is for py3Dmol) and we pass functions.
+	header {
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "same-origin"
+		# Django sends HSTS itself (SECURE_HSTS_SECONDS); here it covers the static files,
+		# which never reach Django.
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		-Server
+	}
+
+	# The upload limit, the same as Django's (ZEPYROS_MAX_UPLOAD_BYTES) and the browser's: it
+	# stops an enormous file before it reaches gunicorn.
+	request_body {
+		max_size 10MB
+	}
+
+	@django path /api/* /admin/* /static/* /media/*
+	reverse_proxy @django 127.0.0.1:{{ zepyros_port }} {
+		header_up X-Forwarded-Proto {scheme}
+	}
+
+	root * {{ caddy_root }}
+	try_files {path} /index.html
+	file_server
+
+	log {
+		output file /var/log/caddy/{{ caddy_domain }}.log
+	}
+}
+
+# The address the old frontend used for the API. Everything is one origin now, so this only
+# forwards: a result link from an old email still arrives at the right page.
+apizepyros.bio-groups.com {
+	redir https://{{ caddy_domain }}{uri} permanent
+}
+{% endif %}

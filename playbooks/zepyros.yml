@@ -23,6 +23,10 @@
     zepyros_redis_db: 0
     zepyros_services: [zepyros, zepyros-worker]
 
+    # true: Caddy answers 503 with the waiting page, for the time the site is being replaced.
+    # Set it to false (and run --tags caddy) to put the real site back.
+    zepyros_manutenzione: true
+
     # How many days the results are kept: it is what the site promises the user.
     zepyros_keep_days: 30
     zepyros_max_upload_bytes: 10000000
@@ -96,6 +100,13 @@
 
     # The calculation worker. --concurrency=1: one job at a time, because the calculation
     # already uses threads of its own and the machine has few cores.
+    - role: caddy
+      tags: [caddy]
+      vars:
+        caddy_domain: "{{ zepyros_domain }}"
+        caddy_root: "{{ zepyros_app_dir }}/frontend/dist"
+        caddy_template: zepyros.caddy.j2
+
     - role: systemd-service
       tags: [systemd-service]
       vars:

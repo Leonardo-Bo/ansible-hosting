@@ -1,0 +1,21 @@
+# The datasets published by the group: files uploaded by hand over ssh, each one reachable at
+# its own address. No listing of the directory, so the bare domain answers 404 on purpose.
+{{ caddy_domain }} {
+	root * {{ caddy_root }}
+
+	header {
+		Access-Control-Allow-Origin "*"
+		Access-Control-Allow-Methods "GET, OPTIONS"
+		Access-Control-Allow-Headers "Origin, Content-Type, Accept"
+		-Server
+	}
+
+	@options method OPTIONS
+	respond @options 204
+
+	file_server
+
+	log {
+		output file /var/log/caddy/{{ caddy_domain }}.log
+	}
+}
