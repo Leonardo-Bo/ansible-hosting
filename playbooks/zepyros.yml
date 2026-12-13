@@ -61,7 +61,9 @@
       tags: [app-deploy]
       vars:
         # The repository is still called zernike1: the tool was renamed, the repo was not.
-        app_repo_url: "git@github.com:Leonardo-Bo/zernike1.git"
+        # https and not ssh: the clone goes through the read-only token of group_vars/all,
+        # the same one that lets pip fetch dms2 and zepyros2.
+        app_repo_url: "https://github.com/Leonardo-Bo/zernike1.git"
         app_dest: "{{ zepyros_app_dir }}"
         app_branch: master
         app_owner: "{{ deploy_user }}"
@@ -72,8 +74,8 @@
           - "{{ zepyros_python }} -m venv {{ zepyros_venv }}"
           - "{{ zepyros_venv }}/bin/pip install --upgrade pip"
           # dms2 and zepyros2 live in two private repositories and are compiled here
-          # (C++17 + CMake): this needs the deploy key on the server and the packages the
-          # machine's playbook installs.
+          # (C++17 + CMake): this needs the GitHub token and the packages the machine's
+          # playbook installs.
           - "{{ zepyros_venv }}/bin/pip install ./backend[prod]"
           - "npm --prefix frontend ci"
           - "npm --prefix frontend run build"

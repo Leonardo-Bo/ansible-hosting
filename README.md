@@ -32,8 +32,8 @@ ansible-vault edit playbooks/host_vars/<host>/vault.yml
 The servers install code of ours that is not on PyPI (`dms2`, `zepyros2`) and clone private
 repositories. Rather than a deploy key per repository (one key per repository *and* per machine:
 it multiplies with every app) there is **one token for everything**: fine-grained, no expiry,
-all repositories, read-only. It lives in the vault of the host and the playbook writes it into
-the machine's git configuration, so a new server needs nothing done by hand.
+all repositories, read-only. It lives in `playbooks/group_vars/all/vault.yml`, the vault shared by
+every host, so a new server needs nothing done by hand.
 
 ### Creating it (once, ever)
 
@@ -42,27 +42,33 @@ the machine's git configuration, so a new server needs nothing done by hand.
    **All repositories**
 3. Permissions → Repository permissions → **Contents: Read-only**. Nothing else.
 4. Copy the token (`github_pat_...`): GitHub shows it once.
-5. Put it in the vault of the host, as `vault_github_token`:
+5. Put it in the vault shared by every host, as `vault_github_token`:
 
 ```bash
-ansible-vault edit playbooks/host_vars/<host>/vault.yml
+EDITOR=nano ansible-vault edit playbooks/group_vars/all/vault.yml
 ```
 
-Repositories of an organization (`mang-srl`) are a separate matter: the organization can impose
-a maximum lifetime, 366 days by default, so a token that covers them is not "no expiry".
+The token covers the repositories owned by `Leonardo-Bo`. Those of an organization
+(`mang-srl`) are a separate matter: the organization can impose a maximum lifetime, 366 days by
+default, so a token that covers them would not be "no expiry".
 
 ### What the playbook does with it
 
-It writes, for the deploy user, a git configuration that rewrites every GitHub URL to one
-carrying the token:
+`app-deploy` writes `/srv/<user>/.gitconfig` (0600, the deploy user's) with a rewrite rule:
 
 ```
 url."https://x-access-token:TOKEN@github.com/".insteadOf "https://github.com/"
 ```
 
+and points git at it with `GIT_CONFIG_GLOBAL`, for the clone and for the build commands alike.
 From there on `git clone`, `pip install git+https://github.com/...` and anything else work on
 every repository of ours, present and future, with no per-repository configuration. In the
-`pyproject.toml` of the apps the URLs are plain `https`, with no credentials in them.
+`pyproject.toml` of the apps the URLs are plain `https`, with no credentials in them: the token
+is never in the code, and never in the output of a deploy that goes wrong.
+
+Only `https://github.com/` addresses are rewritten. An app whose repository is cloned over ssh
+(report_hub, in the organization `mang-srl`, which the token does not cover) keeps going through
+the forwarded agent, untouched.
 
 ### Replacing it
 

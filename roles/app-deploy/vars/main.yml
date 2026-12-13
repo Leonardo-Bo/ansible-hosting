@@ -1,0 +1,6 @@
+---
+# The deploy user's home: /srv/<user>, the directory above the code.
+app_git_config: "{{ app_dest | dirname }}/.gitconfig"
+# Handed to the clone and to the build commands. Empty when there is no token: git then uses
+# the forwarded ssh agent, as it did before.
+app_git_environment: "{{ {} if app_github_token | length == 0 else {'GIT_CONFIG_GLOBAL': app_git_config} }}"

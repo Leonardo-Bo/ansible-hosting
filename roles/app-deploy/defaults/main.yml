@@ -12,3 +12,6 @@ app_env_template: env.j2
 app_build_check: dist/client/index.html
 # Extra environment for the build commands.
 app_build_environment: {}
+# A GitHub token with read access to all our repositories (group_vars/all/vault.yml). Left
+# empty, git falls back to the ssh agent forwarded from the machine running the playbook.
+app_github_token: "{{ vault_github_token | default('') }}"

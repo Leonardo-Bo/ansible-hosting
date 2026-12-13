@@ -6,6 +6,26 @@
     path: /etc/ssh/ssh_known_hosts
     state: present
 
+# The token is written once, into the deploy user's own git configuration, and reached
+# through GIT_CONFIG_GLOBAL: this way it never appears in the output of the build commands,
+# which is where a deploy is read when it goes wrong. It rewrites https GitHub URLs only, so
+# an app that clones over ssh (report_hub) is not touched. GIT_CONFIG_GLOBAL replaces the
+# global configuration of whoever runs git, so safe.directory goes in here too: without it
+# the second deploy fails, root working on a directory owned by the deploy user.
+- name: Let git reach our private repositories with the token
+  ansible.builtin.copy:
+    content: |
+      [url "https://x-access-token:{{ app_github_token }}@github.com/"]
+      	insteadOf = https://github.com/
+      [safe]
+      	directory = {{ app_dest }}
+    dest: "{{ app_git_config }}"
+    owner: "{{ app_owner }}"
+    group: "{{ app_owner }}"
+    mode: "0600"
+  no_log: true
+  when: app_github_token | length > 0
+
 - name: Mark app directory as safe for git
   community.general.git_config:
     name: safe.directory
@@ -17,6 +37,7 @@
     repo: "{{ app_repo_url }}"
     dest: "{{ app_dest }}"
     version: "{{ app_branch }}"
+  environment: "{{ app_git_environment }}"
   become_flags: '-H -S -n -E'
   register: app_repo_state
   notify: restart app service
@@ -50,5 +71,5 @@
     chdir: "{{ app_dest }}"
   loop: "{{ app_build_commands }}"
   become_user: "{{ app_owner }}"
-  environment: "{{ {'HOME': app_dest, 'npm_config_cache': app_dest + '/.npm-cache'} | combine(app_build_environment) }}"
+  environment: "{{ {'HOME': app_dest, 'npm_config_cache': app_dest + '/.npm-cache'} | combine(app_git_environment) | combine(app_build_environment) }}"
   when: app_repo_state.changed or not build_output.stat.exists
