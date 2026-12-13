@@ -39,6 +39,9 @@
     repo: "{{ app_repo_url }}"
     dest: "{{ app_dest }}"
     version: "{{ app_branch }}"
+    # The checkout on the server is not a place anybody edits: whatever differs from the
+    # branch is something the build left behind, and keeping it only stops the next deploy.
+    force: true
   environment: "{{ app_git_environment }}"
   become_flags: '-H -S -n -E'
   register: app_repo_state
