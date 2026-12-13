@@ -26,8 +26,8 @@
     zepyros_services: [zepyros, zepyros-worker]
 
     # true: Caddy answers 503 with the waiting page, for the time the site is being replaced.
-    # Set it to false (and run --tags caddy) to put the real site back.
-    zepyros_manutenzione: true
+    # Set it to true (and run --tags caddy) before replacing the site again.
+    zepyros_manutenzione: false
 
     # How many days the results are kept: it is what the site promises the user.
     zepyros_keep_days: 30
@@ -116,7 +116,7 @@
         service_description: "zepyros (worker Celery)"
         service_user: "{{ deploy_user }}"
         service_working_directory: "{{ zepyros_app_dir }}/backend"
-        service_exec_start: "{{ zepyros_venv }}/bin/celery -A backend worker --loglevel=info --concurrency=1 -n zepyros@%h"
+        service_exec_start: "{{ zepyros_venv }}/bin/celery -A backend worker --loglevel=info --concurrency=1 -n zepyros@%%h"
         # ZEPYROS_LOG: each process writes to its own file under backend/logs/
         service_environment: "{{ zepyros_django_env | combine({'HOME': zepyros_home, 'ZEPYROS_LOG': 'worker.log'}) }}"
 
