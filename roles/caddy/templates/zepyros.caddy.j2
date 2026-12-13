@@ -42,14 +42,38 @@ apizepyros.bio-groups.com {
 		max_size 10MB
 	}
 
-	@django path /api/* /admin/* /static/* /media/*
-	reverse_proxy @django 127.0.0.1:{{ zepyros_port }} {
-		header_up X-Forwarded-Proto {scheme}
+	# Django handles the API and the admin, and nothing else: in production it serves no
+	# file of its own (backend/backend/urls.py adds the media route only when DEBUG is on).
+	handle /api/* {
+		reverse_proxy 127.0.0.1:{{ zepyros_port }} {
+			header_up X-Forwarded-Proto {scheme}
+		}
+	}
+	handle /admin/* {
+		reverse_proxy 127.0.0.1:{{ zepyros_port }} {
+			header_up X-Forwarded-Proto {scheme}
+		}
 	}
 
-	root * {{ caddy_root }}
-	try_files {path} /index.html
-	file_server
+	# The structures people upload and the results: Caddy hands them out itself, without
+	# waking a Python process for a picture.
+	handle_path /media/* {
+		root * {{ zepyros_media_dir }}
+		file_server
+	}
+
+	# The admin's stylesheets (manage.py collectstatic puts them here).
+	handle_path /static/* {
+		root * {{ zepyros_app_dir }}/backend/staticfiles
+		file_server
+	}
+
+	# Everything else is the built frontend, with Vue's own routes falling back to index.html.
+	handle {
+		root * {{ caddy_root }}
+		try_files {path} /index.html
+		file_server
+	}
 
 	log {
 		output file /var/log/caddy/{{ caddy_domain }}.log
