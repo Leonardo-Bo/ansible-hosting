@@ -10,6 +10,9 @@ app_service_name: ""
 app_env_template: env.j2
 # A file the build makes: no build output yet means build even if the code did not change.
 app_build_check: dist/client/index.html
+# Build even when the code did not change.  For an app whose dependencies live outside its
+# own repository: the build is what installs them, so skipping it leaves them behind.
+app_build_always: false
 # Extra environment for the build commands.
 app_build_environment: {}
 # A GitHub token with read access to all our repositories (group_vars/all/vault.yml). Left

@@ -77,4 +77,4 @@
   loop: "{{ app_build_commands }}"
   become_user: "{{ app_owner }}"
   environment: "{{ {'HOME': app_dest, 'npm_config_cache': app_dest + '/.npm-cache'} | combine(app_git_environment) | combine(app_build_environment) }}"
-  when: app_repo_state.changed or not build_output.stat.exists
+  when: app_build_always or app_repo_state.changed or not build_output.stat.exists

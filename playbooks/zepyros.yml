@@ -80,12 +80,24 @@
         app_env_template: ""
         app_build_check: frontend/dist/index.html
         app_build_environment: "{{ zepyros_django_env }}"
+        # dms2 and zepyros2 are not in this repository, and the build is what installs them:
+        # without this a deploy that only has to update them would do nothing at all.
+        app_build_always: true
         app_build_commands:
           - "{{ zepyros_python }} -m venv {{ zepyros_venv }}"
           - "{{ zepyros_venv }}/bin/pip install --upgrade pip"
           # dms2 and zepyros2 live in two private repositories and are compiled here
           # (C++17 + CMake): this needs the GitHub token and the packages the machine's
           # playbook installs.
+          #
+          # Forced: the two are pinned to a branch, not to a version, so pip finds dms2 0.1.0
+          # already installed from the same URL and skips it.  On 14/12/2026 that shipped the
+          # new application code with the old dms2, and every job raised TypeError until the
+          # library was reinstalled by hand.  They compile in seconds.
+          - >-
+            {{ zepyros_venv }}/bin/pip install --force-reinstall --no-deps --no-cache-dir
+            "dms2 @ git+https://github.com/Leonardo-Bo/dms2.git@develop"
+            "zepyros2 @ git+https://github.com/Leonardo-Bo/zepyros2.git@develop"
           - "{{ zepyros_venv }}/bin/pip install ./backend[prod]"
           - "npm --prefix frontend ci"
           - "npm --prefix frontend run build"
